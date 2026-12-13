@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bốc Lì Xì Online (38 Bao)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #8b0000 0%, #c62828 100%);
+      color: #fff;
+      min-height: 100vh;
+      text-align: center;
+    }
+    h1 { color: #ffd54f; margin-bottom: 6px; }
+    .sub { color: #ffecb3; margin-bottom: 16px; font-size: 15px; }
+    .name-box {
+      max-width: 420px;
+      margin: 0 auto 20px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 2px solid #ffd54f;
+      font-size: 15px;
+      outline: none;
+      color: #333;
+    }
+    button.btn {
+      background: #ffd54f;
+      color: #8b0000;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.btn:hover { background: #ffca28; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 12px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .envelope {
+      background: linear-gradient(180deg, #e53935 0%, #b71c1c 100%);
+      border: 2px solid #ffd54f;
+      border-radius: 12px;
+      height: 124px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: transform 0.2s;
+      user-select: none;
+    }
+    .envelope:hover { transform: translateY(-4px); }
+    .coin {
+      width: 34px; height: 34px;
+      background: #ffd54f; color: #b71c1c;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 14px;
+    }
+    .num { margin-top: 10px; font-weight: bold; color: #ffecb3; font-size: 14px; }
+    .modal-bg {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center; z-index: 100; padding: 20px;
+    }
+    .modal {
+      background: #fff8e1; color: #8b0000;
+      padding: 26px 22px; border-radius: 16px;
+      max-width: 360px; width: 100%; border: 3px solid #ffd54f;
+    }
+    .prize-amount { font-size: 36px; font-weight: 800; color: #d32f2f; margin: 14px 0; }
+    .results-box {
+      max-width: 900px; margin: 28px auto 0;
+      background: rgba(0,0,0,0.28); border-radius: 12px;
+      padding: 16px; text-align: left;
+    }
+    .result-item {
+      padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.12);
+      font-size: 14px; display: flex; justify-content: space-between;
+    }
+    .admin-bar { margin-top: 16px; }
+    .admin-bar button {
+      background: transparent; color: #ffecb3;
+      border: 1px solid rgba(255,236,179,0.5);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧧 BỐC LÌ XÌ ONLINE 🧧</h1>
+  <p class="sub">Còn lại: <strong id="remainingCount">38</strong> / 38 bao — Mỗi người chỉ bốc 1 bao!</p>
+
+  <div class="name-box">
+    <input type="text" id="playerName" placeholder="Nhập tên của bạn trước khi bốc..." />
+    <button class="btn" onclick="saveName()">Lưu tên</button>
+  </div>
+  <p id="statusMsg" style="color:#ffd54f; font-size:14px; min-height:20px;"></p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="results-box">
+    <h3 style="margin:0 0 10px; color:#ffd54f;">📋 Danh sách đã bốc (<span id="openedCount">0</span>/38)</h3>
+    <div id="resultsList">Đang tải dữ liệu...</div>
+    <div class="admin-bar">
+      <button onclick="adminReset()">[Chủ xị] Khởi tạo / Reset 38 bao</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h2 id="modalTitle">Chúc mừng!</h2>
+      <div class="prize-amount" id="modalAmount"></div>
+      <p style="font-size:13px; color:#555;">Bạn đã hoàn tất lượt bốc lì xì của mình.</p>
+      <button class="btn" style="width:100%;" onclick="closeModal()">Đóng</button>
+    </div>
+  </div>
+
+  <script>
+    // THAY LINK FIREBASE REALTIME DATABASE CỦA BẠN VÀO DÒNG DƯỚI (bỏ dấu / ở cuối nếu có)
+    const DATABASE_URL = "https://YOUR-PROJECT-ID-default-rtdb.firebaseio.com";
+
+    // 38 mệnh giá mẫu (bạn tùy chỉnh cho khớp tổng tiền dự kiến)
+    const defaultPrizes = [
+      "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ",
+      "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ",
+      "20.000đ", "20.000đ", "30.000đ", "30.000đ", "30.000đ", "30.000đ", "30.000đ", "30.000đ",
+      "50.000đ", "50.000đ", "50.000đ", "50.000đ", "50.000đ", "50.000đ",
+      "100.000đ", "100.000đ", "100.000đ",
+      "200.000đ"
+    ];
+
+    function getDeviceId() {
+      let id = localStorage.getItem("lixi_device_id");
+      if (!id) {
+        id = "dev_" + Math.random().toString(36).substring(2, 12);
+        localStorage.setItem("lixi_device_id", id);
+      }
+      return id;
+    }
+
+    const deviceId = getDeviceId();
+    const savedName = localStorage.getItem("lixi_player_name");
+    if (savedName) document.getElementById("playerName").value = savedName;
+
+    function saveName() {
+      const name = document.getElementById("playerName").value.trim();
+      if (!name) {
+        alert("Vui lòng nhập tên của bạn!");
+        return;
+      }
+      localStorage.setItem("lixi_player_name", name);
+      document.getElementById("statusMsg").textContent = "Đã lưu tên: " + name + ". Hãy chọn 1 bao lì xì!";
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    async function loadState() {
+      if (DATABASE_URL.includes("YOUR-PROJECT-ID")) {
+        document.getElementById("resultsList").innerHTML = "⚠️ Bạn chưa điền DATABASE_URL của Firebase vào mã nguồn.";
+        return;
+      }
+      const res = await fetch(`${DATABASE_URL}/lixi.json`);
+      const data = await res.json();
+
+      if (!data || !data.envelopes) {
+        renderGrid([]);
+        document.getElementById("resultsList").innerHTML = "Chưa khởi tạo 38 bao. Chủ xị bấm nút khởi tạo bên dưới.";
+        return;
+      }
+
+      const envelopes = Object.values(data.envelopes);
+      const claims = data.claims ? Object.values(data.claims) : [];
+
+      const myClaim = claims.find(c => c.deviceId === deviceId);
+      if (myClaim) {
+        document.getElementById("statusMsg").textContent = `Bạn (${myClaim.name}) đã bốc Bao #${myClaim.envId} và nhận ${myClaim.amount}.`;
+      }
+
+      const activeEnvelopes = envelopes.filter(e => !e.opened);
+      document.getElementById("remainingCount").textContent = activeEnvelopes.length;
+      document.getElementById("openedCount").textContent = claims.length;
+
+      renderGrid(activeEnvelopes, Boolean(myClaim));
+      renderResults(claims);
+    }
+
+    function renderGrid(activeEnvelopes, alreadyClaimed) {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      activeEnvelopes.forEach(env => {
+        const div = document.createElement("div");
+        div.className = "envelope";
+        div.innerHTML = `<div class="coin">Lộc</div><div class="num">Bao #${env.id}</div>`;
+        div.onclick = () => claimEnvelope(env.id, alreadyClaimed);
+        grid.appendChild(div);
+      });
+    }
+
+    function renderResults(claims) {
+      const list = document.getElementById("resultsList");
+      if (claims.length === 0) {
+        list.innerHTML = "Chưa có ai bốc.";
+        return;
+      }
+      list.innerHTML = claims.map((c, idx) =>
+        `<div class="result-item"><span>${idx + 1}. <strong>${escapeHtml(c.name)}</strong> (Bao #${c.envId})</span><strong>${c.amount}</strong></div>`
+      ).join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function claimEnvelope(envId, alreadyClaimed) {
+      if (alreadyClaimed) {
+        alert("Mỗi người chỉ được bốc 1 bao lì xì!");
+        return;
+      }
+      const name = document.getElementById("playerName").value.trim();
+      if (!name) {
+        alert("Vui lòng nhập tên của bạn trước khi bấm chọn bao!");
+        return;
+      }
+      localStorage.setItem("lixi_player_name", name);
+
+      // Kiểm tra lại trạng thái mới nhất trước khi chốt
+      const res = await fetch(`${DATABASE_URL}/lixi.json`);
+      const data = await res.json();
+      const claims = data && data.claims ? Object.values(data.claims) : [];
+      if (claims.some(c => c.deviceId === deviceId)) {
+        alert("Thiết bị của bạn đã bốc rồi!");
+        loadState();
+        return;
+      }
+
+      const env = data.envelopes[envId];
+      if (!env || env.opened) {
+        alert("Bao này vừa có người khác bốc mất rồi, hãy chọn bao khác!");
+        loadState();
+        return;
+      }
+
+      // Đánh dấu bao đã mở & ghi nhận người bốc
+      await fetch(`${DATABASE_URL}/lixi/envelopes/${envId}.json`, {
+        method: "PATCH",
+        body: JSON.stringify({ opened: true, openedBy: name })
+      });
+
+      await fetch(`${DATABASE_URL}/lixi/claims.json`, {
+        method: "POST",
+        body: JSON.stringify({
+          deviceId,
+          name,
+          envId,
+          amount: env.amount,
+          time: new Date().toISOString()
+        })
+      });
+
+      document.getElementById("modalTitle").textContent = `${name} nhận được:`;
+      document.getElementById("modalAmount").textContent = env.amount;
+      document.getElementById("modalBg").style.display = "flex";
+      loadState();
+    }
+
+    function closeModal() {
+      document.getElementById("modalBg").style.display = "none";
+    }
+
+    async function adminReset() {
+      const pass = prompt("Nhập mã xác nhận chủ xị (mặc định: 1234):");
+      if (pass !== "1234") return;
+      const shuffled = shuffle(defaultPrizes);
+      const envelopesObj = {};
+      shuffled.forEach((amount, i) => {
+        envelopesObj[i + 1] = { id: i + 1, amount, opened: false };
+      });
+      await fetch(`${DATABASE_URL}/lixi.json`, {
+        method: "PUT",
+        body: JSON.stringify({ envelopes: envelopesObj, claims: {} })
+      });
+      alert("Đã tạo mới 38 bao lì xì!");
+      loadState();
+    }
+
+    loadState();
+    setInterval(loadState, 3000); // Tự cập nhật mỗi 3 giây khi có người khác vừa bốc
+  </script>
+</body>
+</html>
