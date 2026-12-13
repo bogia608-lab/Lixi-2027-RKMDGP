@@ -132,10 +132,8 @@
   </div>
 
   <script>
-    // THAY LINK FIREBASE REALTIME DATABASE CỦA BẠN VÀO DÒNG DƯỚI (bỏ dấu / ở cuối nếu có)
-    const DATABASE_URL = "https://YOUR-PROJECT-ID-default-rtdb.firebaseio.com";
-
-    // 38 mệnh giá mẫu (bạn tùy chỉnh cho khớp tổng tiền dự kiến)
+  
+    const DATABASE_URL = "https://cakcxxgh-default-rtdb.asia-southeast1.firebasedatabase.app";
     const defaultPrizes = [
       "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ", "10.000đ",
       "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ", "20.000đ",
@@ -246,7 +244,7 @@
       }
       localStorage.setItem("lixi_player_name", name);
 
-      // Kiểm tra lại trạng thái mới nhất trước khi chốt
+      
       const res = await fetch(`${DATABASE_URL}/lixi.json`);
       const data = await res.json();
       const claims = data && data.claims ? Object.values(data.claims) : [];
@@ -263,7 +261,7 @@
         return;
       }
 
-      // Đánh dấu bao đã mở & ghi nhận người bốc
+    
       await fetch(`${DATABASE_URL}/lixi/envelopes/${envId}.json`, {
         method: "PATCH",
         body: JSON.stringify({ opened: true, openedBy: name })
